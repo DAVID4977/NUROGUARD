@@ -1,183 +1,78 @@
+/* ============================================
+   Dashboard — Glassmorphism cards + animations
+   ============================================ */
+
 .content {
     padding: var(--space-6);
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+    animation: fadeInUp 0.45s ease both;
 }
 
-/* Session Bar */
+/* ---- Session bar ---- */
 .sessionBar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-3) var(--space-5);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur-sm);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow-sm);
 }
 
-.sessionLeft {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-.liveIcon {
-    color: var(--accent-green);
-    animation: pulse 1.5s infinite;
-}
-
-.sessionRight {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    font-size: 0.9rem;
-}
-
-/* Top Row */
-.topRow {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: var(--space-6);
-}
-
-.gaugeCard {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-6) var(--space-4);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-}
-
-.confidence {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-.statsGrid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-4);
-}
-
-/* Waveforms */
-.waveforms {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6);
-}
-
-/* Charts */
-.chartsRow {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6);
-}
-
+/* ---- Chart Cards ---- */
 .chartCard {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur-sm);
+    -webkit-backdrop-filter: var(--glass-blur-sm);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     padding: var(--space-5);
-}
-
-.chartCard h4 {
-    margin-bottom: var(--space-4);
-    font-size: 0.9rem;
-}
-
-.chartWrap {
-    height: 220px;
-}
-
-/* Feature Bars */
-.featureCard {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-5);
-}
-
-.featureCard h4 {
-    margin-bottom: var(--space-4);
-    font-size: 0.9rem;
-}
-
-.featureBars {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.featureRow {
-    display: grid;
-    grid-template-columns: 100px 1fr 50px;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.featureName {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-}
-
-.featureBarBg {
-    height: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 4px;
+    transition: border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
+    position: relative;
     overflow: hidden;
+    box-shadow: var(--glass-shadow-sm);
 }
 
-.featureBarFill {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 1s ease;
+/* Animated top gradient line */
+.chartCard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-primary);
+    background-size: 200% auto;
+    animation: gradientShift 4s linear infinite;
+    opacity: 0;
+    transition: opacity var(--transition-base);
 }
 
-.featureVal {
-    font-size: 0.8rem;
+.chartCard:hover::before {
+    opacity: 1;
+}
+
+.chartCard:hover {
+    border-color: var(--glass-border-glow);
+    box-shadow: var(--glass-shadow), var(--glow-blue);
+    transform: translateY(-3px);
+}
+
+.chartHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+}
+
+.chartHeader h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
     color: var(--text-primary);
-    text-align: right;
-}
-
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.3;
-    }
-}
-
-@media (max-width: 1200px) {
-    .topRow {
-        grid-template-columns: 1fr;
-    }
-
-    .statsGrid {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
-@media (max-width: 900px) {
-
-    .waveforms,
-    .chartsRow {
-        grid-template-columns: 1fr;
-    }
-
-    .statsGrid {
-        grid-template-columns: repeat(2, 1fr);
-    }
 }

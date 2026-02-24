@@ -212,6 +212,7 @@ class SerialService {
         if (!line) return;
         try {
             const data = JSON.parse(line);
+            console.log("Parsed serial data:", data); // DEBUG
             if (typeof data.ecg === 'number' && typeof data.emg === 'number') {
                 const payload: SerialData = {
                     ecg: data.ecg,
@@ -219,9 +220,12 @@ class SerialService {
                     timestamp: Date.now()
                 };
                 this.listeners.forEach(l => l(payload));
+            } else {
+                console.warn("Invalid data shape:", data); // DEBUG
             }
         } catch (e) {
             // Ignore parse errors (incomplete lines or serial noise)
+            console.warn("Serial parse error on line:", line); // DEBUG
         }
     }
 

@@ -5,7 +5,7 @@ import WaveformChart from '@/components/charts/WaveformChart';
 import StatCard from '@/components/ui/StatCard';
 import { serialService, SerialData } from '@/services/serialService';
 import { VitalStats } from '@/types';
-import { Heart, Activity, BarChart3, TrendingUp, AlertCircle } from 'lucide-react';
+import { Heart, Activity, BarChart3, TrendingUp, AlertCircle, Loader2 } from 'lucide-react';
 import {
     Chart as ChartJS, CategoryScale, LinearScale, PointElement,
     LineElement, BarElement, Filler, Tooltip, Legend,
@@ -14,12 +14,15 @@ import { Line, Bar } from 'react-chartjs-2';
 import styles from './page.module.css';
 
 import { useDevice } from '@/context/DeviceContext';
+import { useSession } from '@/context/SessionContext';
 import { Play, Square } from 'lucide-react';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Filler, Tooltip, Legend);
 
 export default function ECGPage() {
     const { isConnected, isScanning, startScanning, stopScanning } = useDevice();
+    const { saveSessionAndGenerateReport, generatingReport } = useSession();
+    const [sessionTime, setSessionTime] = useState(0);
     const [vitals, setVitals] = useState<VitalStats>({
         heartRate: 0, hrv: 0, rmssd: 0, sdnn: 0, lfHfRatio: 0,
         emgRms: 0, emgMedianFreq: 0, emgMav: 0, emgVariance: 0
@@ -27,6 +30,13 @@ export default function ECGPage() {
     const latestECG = useRef(0);
     const ecgBuffer = useRef<{ val: number, time: number }[]>([]);
     const lastPacketTime = useRef(Date.now());
+
+    // Session timer
+    useEffect(() => {
+        if (!isScanning) return;
+        const iv = setInterval(() => setSessionTime(t => t + 1), 1000);
+        return () => clearInterval(iv);
+    }, [isScanning]);
 
     // Clear buffers when device disconnects
     useEffect(() => {
@@ -58,17 +68,30 @@ export default function ECGPage() {
         const interval = setInterval(() => {
             const buffer = ecgBuffer.current;
             if (buffer.length < 50) return;
-            // Basic HR Calc
-            const signal = buffer.map(d => d.val);
-            const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
-            const threshold = mean * 1.15;
+            // Improved HR Peak Detection with SMA
+            const rawSignal = buffer.map(d => d.val);
+            const smoothedSignal = [];
+            for (let i = 0; i < rawSignal.length; i++) {
+                let sum = 0;
+                let count = 0;
+                for (let j = Math.max(0, i - 2); j <= Math.min(rawSignal.length - 1, i + 2); j++) {
+                    sum += rawSignal[j];
+                    count++;
+                }
+                smoothedSignal.push(sum / count);
+            }
+
+            const mean = smoothedSignal.reduce((a, b) => a + b, 0) / smoothedSignal.length;
+            const maxVal = Math.max(...smoothedSignal);
+            const threshold = mean + (maxVal - mean) * 0.6;
+
             let peaks = 0;
             let lastPeakTime = 0;
             const rrIntervals: number[] = [];
 
-            for (let i = 1; i < buffer.length - 1; i++) {
-                if (signal[i] > threshold && signal[i] > signal[i - 1] && signal[i] > signal[i + 1]) {
-                    if (buffer[i].time - lastPeakTime > 250) { // refractory period
+            for (let i = 1; i < smoothedSignal.length - 1; i++) {
+                if (smoothedSignal[i] > threshold && smoothedSignal[i] > smoothedSignal[i - 1] && smoothedSignal[i] > smoothedSignal[i + 1]) {
+                    if (buffer[i].time - lastPeakTime > 330) { // refractory period
                         if (lastPeakTime > 0) rrIntervals.push(buffer[i].time - lastPeakTime);
                         lastPeakTime = buffer[i].time;
                         peaks++;
@@ -110,14 +133,29 @@ export default function ECGPage() {
                         </div>
                         <div className="flex gap-2 items-center">
                             {isConnected && !isScanning && (
-                                <button className="btn btn-primary btn-sm" onClick={startScanning}>
+                                <button className="btn btn-primary btn-sm" onClick={() => { setSessionTime(0); startScanning(); }}>
                                     <Play size={14} /> Start
                                 </button>
                             )}
                             {isScanning && (
-                                <button className="btn btn-danger btn-sm" onClick={stopScanning}>
-                                    <Square size={14} /> Stop
+                                <button className="btn btn-danger btn-sm" onClick={() => {
+                                    const ecgVals = ecgBuffer.current.map(d => d.val);
+                                    stopScanning();
+                                    if (ecgVals.length > 0) {
+                                        saveSessionAndGenerateReport({
+                                            durationSec: sessionTime,
+                                            avgHR: vitals.heartRate,
+                                            avgEMG: 0,
+                                            ecgSamples: ecgVals,
+                                            emgSamples: [],
+                                        });
+                                    }
+                                }}>
+                                    <Square size={14} /> Stop & Save
                                 </button>
+                            )}
+                            {generatingReport && (
+                                <span className="badge badge-blue"><Loader2 size={12} className="spin" /> Generating Report…</span>
                             )}
                             <div className="divider-vertical"></div>
                             <button className="btn btn-sm btn-outline">10s</button>
@@ -125,7 +163,7 @@ export default function ECGPage() {
                         </div>
                     </div>
                     <div style={{ height: 400 }}>
-                        <WaveformChart title="" color="var(--accent-blue)" unit="mV" generatePoint={ecgGen} />
+                        <WaveformChart title="" color="var(--accent-green)" unit="mV" generatePoint={ecgGen} />
                     </div>
                 </div>
 

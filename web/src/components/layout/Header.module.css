@@ -1,16 +1,25 @@
+/* ============================================
+   Header — Glassmorphism sticky bar
+   ============================================ */
+
 .header {
+    position: sticky;
+    top: 0;
+    z-index: 90;
     height: var(--header-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 var(--space-6);
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-primary);
-    position: sticky;
-    top: 0;
-    z-index: 50;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
+    transition: background var(--transition-slow);
 }
 
+/* ---- Left ---- */
 .left {
     display: flex;
     align-items: center;
@@ -18,11 +27,20 @@
 }
 
 .breadcrumbs {
-    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.85rem;
 }
 
 .crumb {
-    color: var(--text-secondary);
+    color: var(--text-muted);
+}
+
+.sep {
+    color: var(--text-muted);
+    margin: 0 2px;
+    opacity: 0.5;
 }
 
 .current {
@@ -30,95 +48,298 @@
     font-weight: 600;
 }
 
-.sep {
-    margin: 0 var(--space-2);
-    color: var(--text-muted);
-}
-
 .liveBadge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(34, 197, 94, 0.1);
-    color: var(--accent-green);
-    font-size: 0.75rem;
-    font-weight: 600;
     padding: 3px 10px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.25);
     border-radius: var(--radius-full);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent-green);
+    letter-spacing: 0.04em;
 }
 
 .liveDot {
     width: 7px;
     height: 7px;
-    background: var(--accent-green);
     border-radius: 50%;
-    animation: pulse 1.5s infinite;
+    background: var(--accent-green);
+    animation: pulseGlow 1.5s infinite;
+    --glow-color: rgba(34, 197, 94, 0.5);
 }
 
+/* ---- Right ---- */
 .right {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 .searchWrap {
     position: relative;
+    display: flex;
+    align-items: center;
 }
 
 .searchIcon {
     position: absolute;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
+    left: 11px;
     color: var(--text-muted);
+    pointer-events: none;
+    transition: color var(--transition-fast);
 }
 
 .search {
-    width: 220px;
-    padding: 8px 12px 8px 34px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    background: var(--glass-bg-light);
+    backdrop-filter: var(--glass-blur-sm);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    padding: 7px 12px 7px 36px;
+    font-size: 0.83rem;
     color: var(--text-primary);
-    font-size: 0.8rem;
+    width: 200px;
     outline: none;
-    transition: border-color var(--transition-fast);
+    transition: all var(--transition-base);
+    font-family: var(--font-body);
+}
+
+.search::placeholder {
+    color: var(--text-muted);
 }
 
 .search:focus {
     border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15), var(--glow-blue);
+    width: 240px;
 }
 
+.search:focus+.searchIcon,
+.searchWrap:focus-within .searchIcon {
+    color: var(--accent-blue);
+}
+
+/* ---- Icon Buttons ---- */
 .iconBtn {
-    position: relative;
-    background: none;
-    border: none;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glass-bg-light);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
     color: var(--text-secondary);
     cursor: pointer;
-    padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
+    transition: all var(--transition-base);
+    position: relative;
 }
 
 .iconBtn:hover {
     color: var(--text-primary);
-    background: var(--bg-elevated);
+    border-color: var(--accent-blue);
+    box-shadow: var(--glow-blue);
+    transform: translateY(-1px);
 }
 
-.notifDot {
+/* ---- Notification System ---- */
+.notifWrap {
+    position: relative;
+}
+
+.iconBtnActive {
+    color: var(--text-primary);
+    border-color: var(--accent-blue);
+    box-shadow: var(--glow-blue);
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.notifBadge {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 8px;
-    height: 8px;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: var(--radius-full);
     background: var(--accent-red);
-    border-radius: 50%;
+    color: white;
+    font-size: 0.62rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: 2px solid var(--bg-primary);
+    animation: scalePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-.headerAvatar {
+.notifBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+}
+
+.notifPanel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 340px;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--glass-shadow), 0 0 40px rgba(0, 0, 0, 0.3);
+    z-index: 200;
+    overflow: hidden;
+    animation: fadeInUp 0.2s ease both;
+}
+
+.notifHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.notifTitle {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.markRead {
+    background: none;
+    border: none;
+    font-size: 0.75rem;
+    color: var(--accent-blue);
+    cursor: pointer;
+    padding: 0;
+    transition: color var(--transition-fast);
+}
+
+.markRead:hover {
+    color: var(--accent-purple);
+}
+
+.notifList {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.notifEmpty {
+    padding: var(--space-8);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.notifItem {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition-fast);
+    position: relative;
+}
+
+.notifItem:last-child {
+    border-bottom: none;
+}
+
+.notifItem:hover {
+    background: var(--glass-bg-light);
+}
+
+.notifUnread {
+    background: rgba(59, 130, 246, 0.04);
+}
+
+.notifUnread::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent-blue);
+    border-radius: 0 2px 2px 0;
+}
+
+.notifIcon {
     width: 32px;
     height: 32px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: currentColor;
+    background: rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+    opacity: 0.9;
+}
+
+.notifBody {
+    flex: 1;
+    min-width: 0;
+}
+
+.notifItemTitle {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notifMsg {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notifTime {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-mono);
+}
+
+.notifDismiss {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: center;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.notifDismiss:hover {
+    color: var(--accent-red);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+
+/* ---- Avatar ---- */
+.headerAvatar {
+    width: 34px;
+    height: 34px;
     border-radius: var(--radius-full);
     background: var(--gradient-primary);
     display: flex;
@@ -128,16 +349,11 @@
     font-weight: 700;
     color: white;
     cursor: pointer;
+    box-shadow: var(--glow-blue);
+    transition: all var(--transition-base);
 }
 
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.4;
-    }
+.headerAvatar:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.6);
 }

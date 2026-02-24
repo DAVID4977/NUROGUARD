@@ -5,7 +5,7 @@ import WaveformChart from '@/components/charts/WaveformChart';
 import StatCard from '@/components/ui/StatCard';
 import { serialService, SerialData } from '@/services/serialService';
 import { VitalStats } from '@/types';
-import { Zap, Activity, BarChart3, TrendingDown, AlertCircle } from 'lucide-react';
+import { Zap, Activity, BarChart3, TrendingDown, AlertCircle, Loader2 } from 'lucide-react';
 import {
     Chart as ChartJS, CategoryScale, LinearScale, PointElement,
     LineElement, BarElement, Filler, Tooltip, Legend,
@@ -14,12 +14,15 @@ import { Line } from 'react-chartjs-2';
 import styles from './page.module.css';
 
 import { useDevice } from '@/context/DeviceContext';
+import { useSession } from '@/context/SessionContext';
 import { Play, Square } from 'lucide-react';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Filler, Tooltip, Legend);
 
 export default function EMGPage() {
     const { isConnected, isScanning, startScanning, stopScanning } = useDevice();
+    const { saveSessionAndGenerateReport, generatingReport } = useSession();
+    const [sessionTime, setSessionTime] = useState(0);
     const [vitals, setVitals] = useState<VitalStats>({
         heartRate: 0, hrv: 0, rmssd: 0, sdnn: 0, lfHfRatio: 0,
         emgRms: 0, emgMedianFreq: 0, emgMav: 0, emgVariance: 0
@@ -27,6 +30,12 @@ export default function EMGPage() {
     const latestEMG = useRef(0);
     const emgBuffer = useRef<number[]>([]);
     const lastPacketTime = useRef(Date.now());
+
+    useEffect(() => {
+        if (!isScanning) return;
+        const iv = setInterval(() => setSessionTime(t => t + 1), 1000);
+        return () => clearInterval(iv);
+    }, [isScanning]);
 
     // Clear buffers when device disconnects
     useEffect(() => {
@@ -92,14 +101,29 @@ export default function EMGPage() {
                         </div>
                         <div className="flex gap-2 items-center">
                             {isConnected && !isScanning && (
-                                <button className="btn btn-primary btn-sm" onClick={startScanning}>
+                                <button className="btn btn-primary btn-sm" onClick={() => { setSessionTime(0); startScanning(); }}>
                                     <Play size={14} /> Start
                                 </button>
                             )}
                             {isScanning && (
-                                <button className="btn btn-danger btn-sm" onClick={stopScanning}>
-                                    <Square size={14} /> Stop
+                                <button className="btn btn-danger btn-sm" onClick={() => {
+                                    const emgVals = [...emgBuffer.current];
+                                    stopScanning();
+                                    if (emgVals.length > 0) {
+                                        saveSessionAndGenerateReport({
+                                            durationSec: sessionTime,
+                                            avgHR: 0,
+                                            avgEMG: Math.round(Math.sqrt(emgVals.reduce((a, b) => a + b * b, 0) / emgVals.length)),
+                                            ecgSamples: [],
+                                            emgSamples: emgVals,
+                                        });
+                                    }
+                                }}>
+                                    <Square size={14} /> Stop & Save
                                 </button>
+                            )}
+                            {generatingReport && (
+                                <span className="badge badge-blue"><Loader2 size={12} className="spin" /> Generating Report…</span>
                             )}
                             <div className="divider-vertical"></div>
                             <button className="btn btn-sm btn-outline">10s</button>
@@ -107,7 +131,7 @@ export default function EMGPage() {
                         </div>
                     </div>
                     <div style={{ height: 400 }}>
-                        <WaveformChart title="" color="var(--accent-purple)" unit="µV" generatePoint={emgGen} />
+                        <WaveformChart title="" color="var(--accent-red)" unit="µV" generatePoint={emgGen} />
                     </div>
                 </div>
 

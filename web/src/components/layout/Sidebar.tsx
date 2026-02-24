@@ -60,10 +60,46 @@ export default function Sidebar() {
                     {!collapsed && (
                         <div className={styles.userText}>
                             <span className={styles.userName}>Manish Rai</span>
-                            <span className={styles.userRole}>Student</span>
+                            <span className={styles.userRole}>Admin</span>
                         </div>
                     )}
                 </div>
+
+                <button
+                    className={`${styles.logoutBtn} ${collapsed ? styles.collapsedBtn : ''}`}
+                    onClick={async () => {
+                        await fetch('/api/auth/logout', { method: 'POST' });
+                        window.location.href = '/login';
+                    }}
+                    title={collapsed ? 'Logout' : undefined}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: collapsed ? 'center' : 'flex-start',
+                        gap: '12px',
+                        width: '100%',
+                        padding: '12px',
+                        marginTop: '12px',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        color: 'var(--text-secondary)',
+                        cursor: 'pointer',
+                        borderRadius: 'var(--radius-md)',
+                        transition: 'all 0.2s',
+                    }}
+                    onMouseOver={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                        e.currentTarget.style.color = '#ef4444';
+                    }}
+                    onMouseOut={(e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                        e.currentTarget.style.color = 'var(--text-secondary)';
+                    }}
+                >
+                    <User size={20} />
+                    {!collapsed && <span>Logout</span>}
+                </button>
+
                 <button
                     className={styles.collapseBtn}
                     onClick={() => setCollapsed(!collapsed)}

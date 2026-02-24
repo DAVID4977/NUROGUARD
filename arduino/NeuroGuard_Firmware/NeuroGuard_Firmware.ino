@@ -10,13 +10,13 @@
 
 void setup() {
   Serial.begin(115200);
-  pinMode(A0, INPUT); // ECG Sensor Output
-  pinMode(A1, INPUT); // EMG Sensor Output
+  pinMode(A4, INPUT); // ECG Sensor Output
+  pinMode(A5, INPUT); // EMG Sensor Output
 }
 
 void loop() {
-  int ecgValue = analogRead(A0);
-  int emgValue = analogRead(A1);
+  int ecgValue = analogRead(A4);
+  int emgValue = analogRead(A5);
   
   // Create JSON string
   Serial.print("{\"ecg\":");

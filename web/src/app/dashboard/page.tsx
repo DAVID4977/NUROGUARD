@@ -4,9 +4,10 @@ import Header from '@/components/layout/Header';
 import WaveformChart from '@/components/charts/WaveformChart';
 import GaugeChart from '@/components/charts/GaugeChart';
 import StatCard from '@/components/ui/StatCard';
-import { Activity, Zap, TrendingUp, Brain, Clock, AlertTriangle } from 'lucide-react';
+import { Activity, Zap, TrendingUp, Brain, Clock, AlertTriangle, Loader2 } from 'lucide-react';
 import { VitalStats, BurnoutPrediction } from '@/types';
 import { useDevice } from '@/context/DeviceContext';
+import { useSession } from '@/context/SessionContext';
 import { serialService, SerialData } from '@/services/serialService';
 import { mlService } from '@/services/mlService';
 import {
@@ -20,6 +21,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarEleme
 
 export default function DashboardPage() {
     const { isConnected, isScanning, startScanning, stopScanning } = useDevice();
+    const { saveSessionAndGenerateReport, generatingReport } = useSession();
     const [vitals, setVitals] = useState<VitalStats>({
         heartRate: 0, hrv: 0, rmssd: 0, sdnn: 0, lfHfRatio: 0,
         emgRms: 0, emgMedianFreq: 0, emgMav: 0, emgVariance: 0
@@ -83,19 +85,33 @@ export default function DashboardPage() {
             const emgData = emgBuffer.current;
             if (ecgData.length < 50) return;
 
-            // Simple Peak Detection for HR
-            // Find local maxima > threshold
-            const signal = ecgData.map(d => d.val);
-            const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
-            const threshold = mean * 1.2; // roughly
+            // Improved Peak Detection for HR with SMA filter
+            const rawSignal = ecgData.map(d => d.val);
+            const smoothedSignal = [];
+            // 5-point moving average (~50ms at 100Hz) to remove high-frequency noise
+            for (let i = 0; i < rawSignal.length; i++) {
+                let sum = 0;
+                let count = 0;
+                for (let j = Math.max(0, i - 2); j <= Math.min(rawSignal.length - 1, i + 2); j++) {
+                    sum += rawSignal[j];
+                    count++;
+                }
+                smoothedSignal.push(sum / count);
+            }
+
+            const mean = smoothedSignal.reduce((a, b) => a + b, 0) / smoothedSignal.length;
+            const maxVal = Math.max(...smoothedSignal);
+            // Dynamic threshold: 60% of the way from mean to max
+            const threshold = mean + (maxVal - mean) * 0.6;
+
             let peaks = 0;
             let lastPeakTime = 0;
             let rrIntervals: number[] = [];
 
-            for (let i = 1; i < ecgData.length - 1; i++) {
-                if (signal[i] > threshold && signal[i] > signal[i - 1] && signal[i] > signal[i + 1]) {
-                    // Debounce 200ms
-                    if (ecgData[i].time - lastPeakTime > 200) {
+            for (let i = 1; i < smoothedSignal.length - 1; i++) {
+                if (smoothedSignal[i] > threshold && smoothedSignal[i] > smoothedSignal[i - 1] && smoothedSignal[i] > smoothedSignal[i + 1]) {
+                    // Refractory period: 330ms (max ~180 BPM) prevents double-counting noisy peaks
+                    if (ecgData[i].time - lastPeakTime > 330) {
                         if (lastPeakTime > 0) rrIntervals.push(ecgData[i].time - lastPeakTime);
                         lastPeakTime = ecgData[i].time;
                         peaks++;
@@ -159,6 +175,27 @@ export default function DashboardPage() {
         return `${h}:${m}:${sec}`;
     };
 
+    const handleStopAndSave = () => {
+        const ecgVals = ecgBuffer.current.map(d => d.val);
+        const emgVals = emgBuffer.current.slice();
+        const dur = sessionTime;
+        const hr = vitals.heartRate;
+        const emgRms = vitals.emgRms;
+        console.log('[NeuroGuard] Stop & Save — ECG samples:', ecgVals.length, 'EMG samples:', emgVals.length, 'Duration:', dur, 'HR:', hr, 'EMG RMS:', emgRms);
+        stopScanning();
+        if (ecgVals.length === 0 && emgVals.length === 0) {
+            console.warn('[NeuroGuard] No samples to save!');
+            return;
+        }
+        saveSessionAndGenerateReport({
+            durationSec: dur,
+            avgHR: hr,
+            avgEMG: emgRms,
+            ecgSamples: ecgVals,
+            emgSamples: emgVals,
+        });
+    };
+
     return (
         <>
             <Header breadcrumbs={[{ label: 'Dashboard' }]} liveStatus={isScanning} />
@@ -177,9 +214,12 @@ export default function DashboardPage() {
                             </button>
                         )}
                         {isScanning && (
-                            <button className="btn btn-danger btn-sm" onClick={stopScanning}>
-                                <Activity size={14} /> Stop Scanning
+                            <button className="btn btn-danger btn-sm" onClick={handleStopAndSave}>
+                                <Activity size={14} /> Stop & Save
                             </button>
+                        )}
+                        {generatingReport && (
+                            <span className="badge badge-blue"><Loader2 size={12} className="spin" /> Generating Report…</span>
                         )}
                         <div className="badge badge-blue"><Clock size={14} /> Session: {formatTimer(sessionTime)}</div>
                     </div>
@@ -212,19 +252,19 @@ export default function DashboardPage() {
                     <div className={styles.chartCard}>
                         <div className={styles.chartHeader}>
                             <h4>Live ECG</h4>
-                            <span className="badge badge-blue">Lead I</span>
+                            <span className="badge badge-green">Lead I</span>
                         </div>
                         <div style={{ height: 250 }}>
-                            <WaveformChart title="" color="var(--accent-blue)" unit="mV" generatePoint={ecgGen} />
+                            <WaveformChart title="" color="var(--accent-green)" unit="mV" generatePoint={ecgGen} />
                         </div>
                     </div>
                     <div className={styles.chartCard}>
                         <div className={styles.chartHeader}>
                             <h4>Live EMG</h4>
-                            <span className="badge badge-purple">Bicep</span>
+                            <span className="badge badge-red">Bicep</span>
                         </div>
                         <div style={{ height: 250 }}>
-                            <WaveformChart title="" color="var(--accent-purple)" unit="µV" generatePoint={emgGen} />
+                            <WaveformChart title="" color="var(--accent-red)" unit="µV" generatePoint={emgGen} />
                         </div>
                     </div>
                 </div>

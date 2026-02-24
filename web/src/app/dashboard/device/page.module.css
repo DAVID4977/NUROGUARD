@@ -293,3 +293,155 @@
     border-bottom: 1px solid var(--border);
     font-size: 0.85rem;
 }
+
+/* ===== Chatbot Styles ===== */
+.chatCard {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.chatHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+}
+
+.chatBotIcon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-blue), #a855f7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.chatMessages {
+    flex: 1;
+    min-height: 300px;
+    max-height: 420px;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.chatEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 0.85rem;
+    padding: 60px 0;
+}
+
+.chatBubbleRow {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.chatBubbleRow.chatUser {
+    flex-direction: row-reverse;
+}
+
+.chatAvatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.chatUser .chatAvatar {
+    background: var(--accent-blue);
+    color: #fff;
+    border-color: transparent;
+}
+
+.chatBubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.chatBot .chatBubble {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    color: var(--text-primary);
+}
+
+.chatUser .chatBubble {
+    background: var(--accent-blue);
+    color: #fff;
+    border-top-right-radius: 4px;
+}
+
+.chatInputRow {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--border);
+    background: var(--bg-elevated);
+}
+
+.chatInput {
+    flex: 1;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.chatInput:focus {
+    border-color: var(--accent-blue);
+}
+
+.chatSendBtn {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: var(--accent-blue);
+    border: none;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity var(--transition-fast);
+}
+
+.chatSendBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.chatSendBtn:not(:disabled):hover {
+    opacity: 0.85;
+}
